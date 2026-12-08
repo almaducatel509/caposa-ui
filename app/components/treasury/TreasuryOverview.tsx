@@ -1,5 +1,5 @@
 'use client';
-import React, { useMemo } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { FaLock, FaUniversity } from 'react-icons/fa';
 import { FiBell } from 'react-icons/fi';
 
@@ -7,7 +7,6 @@ import PageHeader from '../header';
 import RemisesTable from './RemisesTable';
 import { VaultInitializeModal } from './coffre/VaultInitializeModal';
 import { TreasuryDashboard, CurrencyCode } from '@/types/tresorerie';
-import { useEffect, useState } from 'react';
 import AxiosInstance from '@/app/lib/axiosInstance';
 import { Skeleton } from '../ui/skeleton';
 import { CardSkeleton } from '../ui/CardSkeleton';
@@ -29,39 +28,71 @@ const formatTime = (iso: string) =>
 // ─── Composant ───────────────────────────────────────────────────────────────
 const TreasuryOverview: React.FC = () => {
   const [dashboard, setDashboard] = useState<TreasuryDashboard | null>(null);
+  const [dashboardForbidden, setDashboardForbidden] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [pendingCount, setPendingCount] = useState<number>(0);
   const [branches, setBranches] = useState<Array<{ id: string; name: string }>>([]);
   const [currentBranchId, setCurrentBranchId] = useState<string>('');
+  const branchIdRef = useRef<string>('');
   const [isInitModalOpen, setIsInitModalOpen] = useState(false);
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    setDashboardForbidden(false);
     try {
-      const { data: bList } = await AxiosInstance.get('/branches/');
-      const formatted = (bList || []).map((b: any) => ({
+      const { data: bRes } = await AxiosInstance.get('/branches/');
+      const bList = Array.isArray(bRes) ? bRes : bRes?.results ?? [];
+      const formatted = bList.map((b: any) => ({
         id: String(b.id),
         name: b.branch_name || b.name,
       }));
       setBranches(formatted);
 
-      const branchId = currentBranchId || formatted[0]?.id;
-      if (!branchId) return;
+      const branchId = branchIdRef.current || formatted[0]?.id;
+      if (!branchId) {
+        setError('Aucune succursale disponible pour afficher la trésorerie.');
+        return;
+      }
+      branchIdRef.current = branchId;
       setCurrentBranchId(branchId);
 
-      const { data: dashData } = await AxiosInstance.get(`/treasury/dashboard/?branch=${branchId}`);
-      setDashboard(dashData);
+      try {
+        const { data: dashData } = await AxiosInstance.get(`/treasury/dashboard/?branch=${branchId}`);
+        setDashboard(dashData);
+      } catch (dashErr: any) {
+        if (dashErr?.response?.status === 403) {
+          setDashboard(null);
+          setDashboardForbidden(true);
+        } else {
+          throw dashErr;
+        }
+      }
 
-      const { data: pending } = await AxiosInstance.get('/treasury/handovers/?status=pending');
-      setPendingCount(pending.length);
-    } catch (e) {
+      try {
+        const { data: pendingRes } = await AxiosInstance.get('/treasury/handovers/?status=pending');
+        const pendingList = Array.isArray(pendingRes) ? pendingRes : pendingRes?.results ?? [];
+        setPendingCount(pendingList.length);
+      } catch (handoverErr) {
+        console.error('Erreur chargement compteur remises:', handoverErr);
+      }
+    } catch (e: any) {
       console.error('Erreur chargement trésorerie:', e);
+      setError(
+        e?.response?.data?.detail ||
+          'Impossible de charger les données de trésorerie. Vérifiez votre connexion ou réessayez.'
+      );
+    } finally {
+      setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     loadData();
-  }, [currentBranchId]);
+  }, [loadData]);
 
-  if (!dashboard) {
+  if (loading && !dashboard && !dashboardForbidden) {
     return (
       <div className="flex flex-col gap-6 p-6 md:p-8 min-h-screen bg-[#F9F9F6]">
         {/* Header Skeleton */}
@@ -112,7 +143,44 @@ const TreasuryOverview: React.FC = () => {
       </div>
     );
   }
- 
+
+  if (error && !dashboard) {
+    return (
+      <div className="flex flex-col gap-6 p-6 md:p-8 min-h-screen bg-[#F9F9F6]">
+        <PageHeader
+          title="Trésorerie & Remises"
+          subtitle="Suivi du coffre et validation des remises de caisse"
+        />
+        <div
+          role="alert"
+          className="rounded-2xl border border-red-200 bg-red-50 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+        >
+          <p className="text-sm font-medium text-red-800">{error}</p>
+          <button
+            type="button"
+            onClick={loadData}
+            className="min-h-[44px] px-4 py-2 rounded-xl bg-white border border-red-300 text-sm font-semibold text-red-800 hover:bg-red-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2 transition-colors cursor-pointer shrink-0"
+          >
+            Réessayer
+          </button>
+        </div>
+        <RemisesTable />
+      </div>
+    );
+  }
+
+  if (!dashboard) {
+    return (
+      <div className="flex flex-col gap-6 p-6 md:p-8 min-h-screen bg-[#F9F9F6]">
+        <PageHeader
+          title="Remises de caisse"
+          subtitle="Consultation et suivi des remises de fin de session"
+        />
+        <RemisesTable />
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-6 p-6 md:p-8 min-h-screen bg-[#F9F9F6]">
  
