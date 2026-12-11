@@ -190,7 +190,7 @@ export default function CaisseScheduleModal({
             </div>
             <div>
               <h3 className="text-base font-bold text-gray-900 dark:text-white">
-                Planification Cron — Sessions de Caisse
+                Planification Cron / Sessions de Caisse
               </h3>
               <p className="text-xs text-gray-500 dark:text-zinc-400 mt-0.5">
                 Audit automatique et clôture forcée des sessions caisse

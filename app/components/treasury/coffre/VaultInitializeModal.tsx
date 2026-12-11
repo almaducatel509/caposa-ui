@@ -1,8 +1,7 @@
 'use client';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   XCircle,
-  Calculator,
   ShieldAlert,
   CheckCircle2,
   Lock,
@@ -10,10 +9,17 @@ import {
   FileText,
   Banknote,
   Loader2,
+  UserCheck,
+  Users,
 } from 'lucide-react';
 import AxiosInstance from '@/app/lib/axiosInstance';
 
 interface BranchOption {
+  id: string;
+  name: string;
+}
+
+interface EmployeeOption {
   id: string;
   name: string;
 }
@@ -43,11 +49,18 @@ export const VaultInitializeModal: React.FC<VaultInitializeModalProps> = ({
   const [useBilletage, setUseBilletage] = useState(false);
   const [denominations, setDenominations] = useState<Record<string, number>>({});
 
+  // Signataires du PV (principe des 4 yeux)
+  const [employees, setEmployees] = useState<EmployeeOption[]>([]);
+  const [employeesLoading, setEmployeesLoading] = useState(false);
+  const [employeesError, setEmployeesError] = useState<string | null>(null);
+  const [countedBy, setCountedBy] = useState('');
+  const [verifiedBy, setVerifiedBy] = useState('');
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (currentBranchId) {
       setBranchId(currentBranchId);
     } else if (branches.length > 0) {
@@ -55,12 +68,47 @@ export const VaultInitializeModal: React.FC<VaultInitializeModalProps> = ({
     }
   }, [currentBranchId, branches]);
 
+  // Employés de la succursale sélectionnée (rechargés si la succursale change)
+  useEffect(() => {
+    if (!isOpen || !branchId) return;
+    let cancelled = false;
+    (async () => {
+      setEmployeesLoading(true);
+      setEmployeesError(null);
+      try {
+        // ⚠️ Endpoint à confirmer avec le backend
+        const { data } = await AxiosInstance.get('/employees/', { params: { branch: branchId } });
+        const list = Array.isArray(data) ? data : data?.results ?? [];
+        if (cancelled) return;
+        setEmployees(
+          list.map((e: any) => ({
+            id: String(e.id),
+            name: `${e.first_name ?? ''} ${e.last_name ?? ''}`.trim() || e.username || `Employé #${e.id}`,
+          }))
+        );
+      } catch (err) {
+        console.error('Erreur chargement employés:', err);
+        if (!cancelled) setEmployeesError('Impossible de charger la liste des employés.');
+      } finally {
+        if (!cancelled) setEmployeesLoading(false);
+      }
+    })();
+    // Changement de succursale → les signataires choisis ne sont plus valides
+    setCountedBy('');
+    setVerifiedBy('');
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, branchId]);
+
   if (!isOpen) return null;
 
   // Calcul du total issu du billetage
   const billetageTotal = Object.entries(denominations).reduce((acc, [denom, count]) => {
     return acc + Number(denom) * (Number(count) || 0);
   }, 0);
+
+  const employeeName = (id: string) => employees.find((e) => e.id === id)?.name ?? '';
 
   const handleDenomChange = (denom: number, countStr: string) => {
     const count = parseInt(countStr, 10);
@@ -92,6 +140,16 @@ export const VaultInitializeModal: React.FC<VaultInitializeModalProps> = ({
       return;
     }
 
+    if (!countedBy || !verifiedBy) {
+      setError('Les deux signataires du PV sont obligatoires (compté par / contrôlé par).');
+      return;
+    }
+
+    if (countedBy === verifiedBy) {
+      setError('Le contrôleur doit être une personne différente de celle qui a compté (principe des 4 yeux).');
+      return;
+    }
+
     if (useBilletage && billetageTotal !== parsedAmount) {
       setError(
         `Le total du billetage (${billetageTotal.toLocaleString('fr-HT')} HTG) ne correspond pas au montant déclaré (${parsedAmount.toLocaleString('fr-HT')} HTG).`
@@ -107,6 +165,11 @@ export const VaultInitializeModal: React.FC<VaultInitializeModalProps> = ({
       });
     }
 
+    // Les signataires sont aussi recopiés dans les notes : rien n'est perdu
+    // tant que le backend n'enregistre pas encore counted_by / verified_by.
+    const signatoriesLine = `Compté par : ${employeeName(countedBy)} — Contrôlé par : ${employeeName(verifiedBy)}`;
+    const fullNotes = [signatoriesLine, notes.trim()].filter(Boolean).join('\n');
+
     setLoading(true);
     try {
       await AxiosInstance.post('/treasury/vault/initialize/', {
@@ -116,7 +179,9 @@ export const VaultInitializeModal: React.FC<VaultInitializeModalProps> = ({
         origin,
         pv_reference: pvReference.trim(),
         denominations: cleanDenominations,
-        notes: notes.trim() || undefined,
+        counted_by: countedBy,
+        verified_by: verifiedBy,
+        notes: fullNotes,
       });
 
       setSuccess(true);
@@ -125,7 +190,7 @@ export const VaultInitializeModal: React.FC<VaultInitializeModalProps> = ({
         handleClose();
       }, 1500);
     } catch (err: any) {
-      console.error("Erreur initialisation coffre:", err);
+      console.error('Erreur initialisation coffre:', err);
       const detail =
         err?.response?.data?.detail ??
         err?.response?.data?.message ??
@@ -145,13 +210,18 @@ export const VaultInitializeModal: React.FC<VaultInitializeModalProps> = ({
     setNotes('');
     setDenominations({});
     setUseBilletage(false);
+    setCountedBy('');
+    setVerifiedBy('');
     onClose();
   };
+
+  const selectClass =
+    'w-full pl-9 pr-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-gray-800 focus:bg-white focus:border-[#2E7D32] outline-none transition-all text-sm font-medium disabled:opacity-60';
 
   return (
     <div className="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
       <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[92vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-        
+
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 bg-linear-to-r from-[#F9F9F6] to-white">
           <div className="flex items-center gap-3">
@@ -180,12 +250,12 @@ export const VaultInitializeModal: React.FC<VaultInitializeModalProps> = ({
               </div>
               <h3 className="text-lg font-bold text-gray-900">Coffre initialisé avec succès !</h3>
               <p className="text-sm text-gray-500 max-w-xs">
-                Le solde de départ est enregistré et définitivement verrouillé. Les sessions peuvent désormais être approvisionnées.
+                Le solde de départ est enregistré et sera verrouillé après validation par le superviseur.
               </p>
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
-              
+
               {/* Bannière information règle bancaire */}
               <div className="flex items-start gap-3 p-3.5 bg-amber-50 border border-amber-200/80 rounded-xl text-xs text-amber-900 leading-relaxed">
                 <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
@@ -213,7 +283,7 @@ export const VaultInitializeModal: React.FC<VaultInitializeModalProps> = ({
                     <select
                       value={branchId}
                       onChange={(e) => setBranchId(e.target.value)}
-                      className="w-full pl-9 pr-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-gray-800 focus:bg-white focus:border-[#2E7D32] outline-none transition-all text-sm font-medium"
+                      className={selectClass}
                     >
                       {branches.map((b) => (
                         <option key={b.id} value={b.id}>
@@ -258,13 +328,14 @@ export const VaultInitializeModal: React.FC<VaultInitializeModalProps> = ({
                     <FileText className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
                     <input
                       type="text"
-                      placeholder="ex: PV-INIT-2026-001"
+                      placeholder="ex: PV-INIT-CAP01-2026-001"
                       value={pvReference}
                       onChange={(e) => setPvReference(e.target.value)}
                       required
                       className="w-full pl-9 pr-3 py-2 rounded-xl border border-gray-200 text-sm focus:border-[#2E7D32] outline-none"
                     />
                   </div>
+                  <p className="mt-1 text-[11px] text-gray-400">N° du procès-verbal de comptage signé (archivé)</p>
                 </div>
 
                 <div>
@@ -330,14 +401,68 @@ export const VaultInitializeModal: React.FC<VaultInitializeModalProps> = ({
                 )}
               </div>
 
+              {/* Signataires du PV */}
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wider text-gray-600 mb-1">
+                  Signataires du PV *
+                </p>
+                {employeesError && (
+                  <p className="mb-2 text-[11px] text-red-600">{employeesError}</p>
+                )}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div>
+                    <label className="block text-[11px] font-medium text-gray-500 mb-1">Compté par</label>
+                    <div className="relative">
+                      <Users className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                      <select
+                        value={countedBy}
+                        onChange={(e) => setCountedBy(e.target.value)}
+                        disabled={employeesLoading}
+                        required
+                        className={selectClass}
+                      >
+                        <option value="">{employeesLoading ? 'Chargement…' : 'Choisir un employé'}</option>
+                        {employees.map((emp) => (
+                          <option key={emp.id} value={emp.id}>
+                            {emp.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-medium text-gray-500 mb-1">Contrôlé par (témoin)</label>
+                    <div className="relative">
+                      <UserCheck className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                      <select
+                        value={verifiedBy}
+                        onChange={(e) => setVerifiedBy(e.target.value)}
+                        disabled={employeesLoading}
+                        required
+                        className={selectClass}
+                      >
+                        <option value="">{employeesLoading ? 'Chargement…' : 'Choisir un employé'}</option>
+                        {employees
+                          .filter((emp) => emp.id !== countedBy)
+                          .map((emp) => (
+                            <option key={emp.id} value={emp.id}>
+                              {emp.name}
+                            </option>
+                          ))}
+                      </select>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
               {/* Notes */}
               <div>
                 <label className="block text-xs font-semibold uppercase tracking-wider text-gray-600 mb-1">
-                  Observations / Signataires
+                  Observations
                 </label>
                 <textarea
                   rows={2}
-                  placeholder="Ex: Compté en présence du Superviseur et du Trésorier..."
+                  placeholder="Ex: Retrait BNC chèque n° 004512. Aucun écart constaté."
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   className="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs focus:border-[#2E7D32] outline-none resize-none"
