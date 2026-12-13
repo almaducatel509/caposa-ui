@@ -520,7 +520,7 @@ export default function LoanForm({ members, onCancel, onCreated }: LoanFormProps
           members={guarantorCandidates}
           selectedMember={guarantor}
           onSelect={handleSelectGuarantor}
-          label="Garant (facultatif) — un autre membre"
+          label="Un autre membre"
         />
         {guarantor && (
           <div className="mt-4">

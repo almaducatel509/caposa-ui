@@ -388,7 +388,13 @@ const [notice, setNotice] = useState<string | null>(null);
                 selectedCount={selected.size}
                 isOpen={dropdownOpen}
                 onToggle={() => setDropdownOpen(o => !o)}
-                onAction={action => setBulk({ action, loans: selectedLoans })}
+                onAction={action => setBulk({
+                  action,
+                  // Approuver / rejeter : seulement les prêts encore en attente
+                  loans: action === 'approve' || action === 'reject'
+                    ? selectedLoans.filter(l => l.status === 'pending')
+                    : selectedLoans,
+                })}                
                 context={activeTab}
                 hidden={hiddenActions}
               />
@@ -554,7 +560,9 @@ const [notice, setNotice] = useState<string | null>(null);
                     )
                   )}
 
-                  {canDecide && (loan.status === 'pending' || loan.status === 'approved') && (
+                  {/* Rejet possible uniquement tant que le prêt est en attente.
+                      Une fois approuvé, la décision est définitive (le backend doit aussi refuser). */}
+                  {canDecide && loan.status === 'pending' && (
                     <button title="Rejeter" onClick={() => setBulk({ action: 'reject', loans: [loan] })}
                       className="p-1.5 rounded-lg text-red-400 hover:bg-red-50 hover:text-red-600">
                       <XCircle className="w-3.5 h-3.5" />
