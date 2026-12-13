@@ -15,7 +15,7 @@
  * le backend reste le seul à autoriser réellement une action.
  * ─────────────────────────────────────────────────────────────────
  */
-
+import { can as canDo, type PermissionCode } from './permissions'; // ← et non '../lib/api/permissions'
 import { useCallback, useMemo } from 'react';
 import { useSession } from 'next-auth/react';
 import { normalizeRole } from './roles';        
@@ -43,11 +43,22 @@ export function useUserRoles() {
     [roles],
   );
 
+  const can = useCallback((perm: PermissionCode) => canDo(roles, perm), [roles]);
+
   return {
     roles,
     hasRole,
-    loading: status === 'loading',
+    can,
+    loading: status === 'loading',   // ← manquait : `loading` n'était pas défini
     username,
     employeeId,
   };
+
+  // return {
+  //   roles,
+  //   hasRole,
+  //   loading: status === 'loading',
+  //   username,
+  //   employeeId,
+  // };
 }

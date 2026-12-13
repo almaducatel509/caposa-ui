@@ -247,7 +247,7 @@ export default function HolidayCalendar() {
           <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-6">
             <PageHeader
               title="Gestion de calendrier"
-              subtitle="Calendrier haïtien — assignez chaque jour aux branches concernées"
+              subtitle="Calendrier haïtien. Assignez chaque jour aux branches concernées"
               icon={<TbCalendarCog className="text-[#2E7D32]" size={28} />}
             />
             <button

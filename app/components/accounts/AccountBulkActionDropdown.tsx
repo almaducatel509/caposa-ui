@@ -18,7 +18,7 @@ interface AccountBulkActionDropdownProps {
   /** Comptes actuellement sélectionnés (sert aux compteurs par action). */
   selectedAccounts: AccountData[];
   /** L'utilisateur peut-il approuver ? (superviseur / direction / admin) */
-  canApprove?:      boolean;
+  canManage?:      boolean;
   isOpen:           boolean;
   onToggle:         () => void;
   onAction:         (action: AccountBulkAction) => void;
@@ -44,7 +44,7 @@ const SECTIONS: { id: 'statut' | 'autre'; label: string }[] = [
 ];
 
 const AccountBulkActionDropdown: React.FC<AccountBulkActionDropdownProps> = ({
-  selectedAccounts, canApprove = false, isOpen, onToggle, onAction,
+  selectedAccounts, canManage = false, isOpen, onToggle, onAction,
 }) => {
   const ref = useRef<HTMLDivElement>(null);
 
@@ -58,7 +58,7 @@ const AccountBulkActionDropdown: React.FC<AccountBulkActionDropdownProps> = ({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [isOpen, onToggle]);
 
-  const visibleActions = ACTIONS.filter(a => a.id !== 'approve' || canApprove);
+  const visibleActions = ACTIONS.filter(a => a.id !== 'approve' || canManage);
 
   return (
     <div className="relative" ref={ref}>

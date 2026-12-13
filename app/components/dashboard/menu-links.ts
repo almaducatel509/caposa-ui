@@ -173,6 +173,12 @@ export const links: MainLink[] = [
         icon: ScrollText,
         roles: ['administrateur', 'admin'],
       },
+      { name: "Rôles & permissions", 
+        href: "/dashboard/settings/permissions", 
+        icon: ShieldCheck,
+        roles: ['administrateur', 'admin'],
+
+       }
     ],
   },
 ];

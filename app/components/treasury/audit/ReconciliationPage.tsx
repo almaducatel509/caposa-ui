@@ -20,7 +20,7 @@ const fmt = (n: number) =>
   new Intl.NumberFormat('fr-HT', { maximumFractionDigits: 0 }).format(Math.abs(n)) + ' G';
 
 const fmtSigned = (n: number) => {
-  if (n === 0) return '—';
+  if (n === 0) return '-';
   return (n > 0 ? '+' : '−') + fmt(n);
 };
 
@@ -180,7 +180,7 @@ const ReconciliationPage: React.FC = () => {
               Écart total
             </p>
             <p className="text-3xl font-bold text-white flex items-center gap-2">
-              <EcartIcon className="w-6 h-6" />
+              {/* <EcartIcon className="w-6 h-6" /> */}
               {fmtSigned(report.ecart_total)}
             </p>
             <p className="text-white/60 text-xs mt-2">
@@ -195,7 +195,7 @@ const ReconciliationPage: React.FC = () => {
         <div className="px-5 py-4 border-b border-gray-100">
           <h3 className="text-sm font-semibold text-gray-900">Détail par terminal</h3>
           <p className="text-xs text-gray-400 mt-0.5">
-            Lecture seule — chaque écart a déjà été traité à l&apos;étape remise
+            Lecture seule. Chaque écart a déjà été traité à l&apos;étape remise
           </p>
         </div>
 

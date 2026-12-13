@@ -36,6 +36,7 @@ export const treasuryErrorMessage = (e: any, fallback: string): string => {
 
 /** Le coffre est-il déjà initialisé ? (champ `vault_initialized_at` ajouté par la migration 0005) */
 export const isVaultInitialized = (d: TreasuryDashboard | null): boolean =>
+  
   Boolean(d?.vault_initialized_at ?? d?.cash_balance?.vault_initialized_at);
 
 // ─── Succursales ─────────────────────────────────────────────────

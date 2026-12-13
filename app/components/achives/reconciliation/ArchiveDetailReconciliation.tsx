@@ -187,7 +187,7 @@ export default function ArchiveDetailReconciliation({ archiveId = 'ARC_20260215_
               <div>
                 <p className="text-sm font-bold text-gray-800">Écart total</p>
                 <p className="text-xs text-gray-500">
-                  {archive.reconciliationData.discrepancy === 0 ? 'Aucun écart — correspondance parfaite' : 'Écart détecté — voir détails'}
+                  {archive.reconciliationData.discrepancy === 0 ? 'Aucun écart. Correspondance parfaite' : 'Écart détecté. Voir détails'}
                 </p>
               </div>
             </div>

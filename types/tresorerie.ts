@@ -85,6 +85,7 @@ export interface CashBalance {
   bank_accounts: number;
   total_consolidated: number;
   reference_currency: CurrencyCode;
+  vault_initialized_at?: string | null;
 }
 
 export interface DailyFlow {
@@ -132,6 +133,7 @@ export interface TreasuryDashboard {
   branch_id: string;               // branche pour laquelle ces données sont calculées
   branch_name: string;
   cash_balance: CashBalance;
+  vault_initialized_at?: string | null;
   daily_flow: DailyFlow;
   liquidity_forecast: LiquidityForecast;
   alerts: TreasuryAlert[];

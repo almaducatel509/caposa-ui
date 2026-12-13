@@ -20,7 +20,7 @@ import AccountHistoryModal from './modals/AccountHistoryModal';
 import CreateAccountModal from './modals/CreateAccountModal';
 import { fetchMembers } from '@/app/lib/api/members';
 import { parseApiError } from '@/app/lib/api/apiErrors';
-import { getRole } from '../AuthGuard';
+import { useUserRoles } from '@/app/lib/useUserRoles';
 import ApproveAccountModal from './modals/Approveaccountmodal';
 import { AccountBulkAction } from '@/app/lib/api/accountRules';
 import { exportToXLSXFile } from '@/app/utils/excelExport';
@@ -239,8 +239,8 @@ const AccountGrid: React.FC = () => {
     setShowClose(true);
   };
 
-  const role = getRole(); // ou ta source de rôle actuelle
-  const canApprove = ['superviseur', 'directeur', 'admin'].includes(role);
+  const { hasRole } = useUserRoles();
+  const canManage = hasRole('superviseur');
 
 
   const handleApprove = (acc: AccountData) => setApproveTarget(acc);
@@ -366,7 +366,7 @@ const AccountGrid: React.FC = () => {
         onViewTransactions={handleViewTransactions}
         onBulkAction={handleBulkAction}
         activeTab={activeAccountTab}
-        canApprove={canApprove}
+        canManage={canManage}
         onApprove={handleApprove}
         onTabChange={setActiveAccountTab}
       />

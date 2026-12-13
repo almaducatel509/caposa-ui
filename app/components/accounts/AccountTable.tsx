@@ -14,7 +14,7 @@ import {
 import { AccountData, AccountStatus } from './validationsaccount';
 import AccountBulkActionModal from './modals/AccountBulkActionModal';
 import UserAvatar from '../core/UserAvatar';
-import { getRole } from '@/app/lib/auth';
+import { useUserRoles } from '@/app/lib/useUserRoles';
 import { AccountBulkAction } from '@/app/lib/api/accountRules';
 import AccountBulkActionDropdown from './AccountBulkActionDropdown';
 import Pagination from '@/app/components/ui/Pagination';
@@ -52,7 +52,7 @@ interface AccountTableProps {
   onBulkAction: (action: AccountBulkAction, ids: string[],) => Promise<void>;
   activeTab?:         TabId;
   onTabChange?:       (tab: TabId) => void;
-  canApprove?: boolean;
+  canManage?: boolean;
   onApprove?: (account: AccountData) => void;
 }
 
@@ -228,10 +228,8 @@ const isArchiveTab = activeTab === 'archive';  // ✅ AJOUTE ICI
   };
   const { data: session } = useSession();
   const isAdmin = (session?.user as any)?.isAdmin ?? false;
-  const role = getRole();
-  const canApprove =
-    isAdmin || ['superviseur', 'directeur', 'admin', 'administrateur'].includes(role);
-
+  const { hasRole } = useUserRoles();
+  const canManage = hasRole('superviseur');
 return (
     <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
 
@@ -304,7 +302,7 @@ return (
                 isOpen={dropdownOpen}
                 onToggle={() => setDropdownOpen(o => !o)}
                 onAction={(action) => setActiveAction(action)}
-                canApprove={canApprove}
+                canManage={canManage}
               />
             )}
             <button
@@ -490,7 +488,7 @@ return (
                   className="p-1.5 rounded-lg transition-colors text-gray-400 hover:bg-purple-50 hover:text-purple-500">
                   <Receipt className="w-3.5 h-3.5" />
                 </button>
-                  {canApprove && acc.account_status === 'en_attente' && (
+                  {canManage && acc.account_status === 'en_attente' && (
                     <button
                       type="button"
                       onClick={() => onApprove?.(acc)}
