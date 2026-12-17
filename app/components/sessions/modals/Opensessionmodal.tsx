@@ -80,7 +80,7 @@ function Field({ label, hint, error, children }: {
 }) {
   return (
     <div className="flex flex-col">
-      <div className="min-h-[38px] flex flex-col justify-start mb-1.5">
+      <div className="min-h-9.5 flex flex-col justify-start mb-1.5">
         <label className="text-xs font-semibold uppercase tracking-widest text-gray-500">
           {formatLabel(label)}
         </label>
@@ -181,34 +181,7 @@ const responsablesCash = useMemo(
   const [errors,  setErrors]  = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
   const [done,    setDone]    = useState(false);
-  const [vaultBalance, setVaultBalance] = useState<number | null>(null);
-  const [vaultLoading, setVaultLoading] = useState(false);
-
-  useEffect(() => {
-    if (!form.branch) {
-      setVaultBalance(null);
-      return;
-    }
-    let isSubscribed = true;
-    setVaultLoading(true);
-    AxiosInstance.get(`/treasury/vault/?branch=${form.branch}&currency=HTG`)
-      .then(res => {
-        if (!isSubscribed) return;
-        const b = parseFloat(res.data?.vault?.balance);
-        setVaultBalance(isNaN(b) ? 0 : b);
-      })
-      .catch(() => {
-        if (!isSubscribed) return;
-        setVaultBalance(0);
-      })
-      .finally(() => {
-        if (isSubscribed) setVaultLoading(false);
-      });
-    return () => {
-      isSubscribed = false;
-    };
-  }, [form.branch]);
-
+  
   const set = (k: keyof typeof form, v: string) => {
     setForm(f => ({ ...f, [k]: v }));
     setErrors(e => ({ ...e, [k]: '' }));
@@ -264,8 +237,6 @@ const responsablesCash = useMemo(
     const m = parseFloat(form.montant_ouverture);
     if (isNaN(m) || m <= 0) {
       e.montant_ouverture = 'Montant invalide — doit être supérieur à 0';
-    } else if (vaultBalance !== null && m > vaultBalance) {
-      e.montant_ouverture = `Fonds disponibles au coffre insuffisants (${new Intl.NumberFormat('fr-HT').format(vaultBalance)} HTG disponible). Le trésorier doit approvisionner le coffre.`;
     }
 
     setErrors(e);
@@ -290,21 +261,32 @@ const responsablesCash = useMemo(
     await doOpenSession(payload);
   };
 
-  const doOpenSession = async (payload: OpenSessionPayload) => {
+    const doOpenSession = async (payload: OpenSessionPayload) => {
     setLoading(true);
     try {
       await onConfirm(payload);
       setDone(true);
     } catch (err: any) {
-      const responseData = err?.response?.data;
+      const data = err?.response?.data;
+      const code = data?.code ?? data?.detail?.code;
+
+      const MESSAGES: Record<string, string> = {
+        FONDS_COFFRE_INSUFFISANTS:
+          "Fonds insuffisants au coffre pour ce montant. Contactez le responsable cash.",
+        COFFRE_NON_INITIALISE:
+          "Le coffre de cette succursale n'est pas encore initialisé. Contactez le trésorier.",
+      };
+
+      const detail = typeof data?.detail === 'string' ? data.detail : data?.detail?.message;
       const message =
-        responseData?.message ??
-        responseData?.detail ??
-        (responseData && typeof responseData === 'object' && Object.values(responseData)[0]) ??
+        (code && MESSAGES[code]) ??
+        data?.message ??
+        detail ??
+        (data && typeof data === 'object' && Object.values(data)[0]) ??
         err?.message ??
         "Erreur lors de l'ouverture. Réessayez.";
 
-      console.error('❌ Erreur ouverture session:', message);
+      console.error('❌ Erreur ouverture session:', code, data);
       setErrors({ montant_ouverture: typeof message === 'string' ? message : JSON.stringify(message) });
     } finally {
       setLoading(false);
@@ -457,25 +439,7 @@ const responsablesCash = useMemo(
               {form.devise}
             </span>
           </div>
-          <div className="flex items-center justify-between mt-1.5 px-0.5 text-xs">
-            <span className="text-gray-400">Disponible au coffre :</span>
-            {vaultLoading ? (
-              <span className="text-gray-400 italic">Vérification...</span>
-            ) : vaultBalance !== null ? (
-              <span
-                className={`font-semibold ${
-                  vaultBalance <= 0 ? 'text-red-600' : 'text-[#2E7D32]'
-                }`}
-              >
-                {new Intl.NumberFormat('fr-HT').format(vaultBalance)} HTG
-                {vaultBalance <= 0 && ' (Coffre vide)'}
-              </span>
-            ) : (
-              <span className="text-gray-400">—</span>
-            )}
-          </div>
         </Field>
-
       </div>
 
       <div className="flex gap-3 pt-1">
@@ -489,7 +453,7 @@ const responsablesCash = useMemo(
         <button
           onClick={handleSubmit}
           disabled={loading}
-          className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl bg-gradient-to-r from-[#2E7D32] to-[#1B5E20] text-white text-sm font-semibold shadow-sm hover:shadow-md transition-all disabled:opacity-60"
+          className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl bg-linear-to-r from-[#2E7D32] to-[#1B5E20] text-white text-sm font-semibold shadow-sm hover:shadow-md transition-all disabled:opacity-60"
         >
           {loading
             ? <><Loader2 size={14} className="animate-spin" />Ouverture…</>
