@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { useDashboardRefresh } from '@/app/lib/dashboard-refresh';
 import DashboardRefreshControl from '@/app/components/dashboard/DashboardRefreshControl';
+import PageHeader from '../header';
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
 type Period = 'jour' | 'semaine' | 'mois' | 'trimestre' | 'annee';
@@ -195,14 +196,13 @@ export default function DashboardDirecteur() {
 
       {/* ── Header ── */}
       <div className="mb-8 flex items-start justify-between flex-wrap gap-4">
-        <div>
-          <div className="flex items-center gap-2 text-[#2E7D32] mb-1">
-            <Briefcase className="w-4 h-4" />
-            <span className="text-sm font-medium">Vue stratégique</span>
-          </div>
-          <h1 className="text-2xl font-bold text-gray-900">Dashboard Directeur</h1>
-          <p className="text-sm text-gray-500 mt-0.5 capitalize">{getDate()}</p>
-        </div>
+        {/* ── Header ── */}
+        <PageHeader
+          title="Dashboard Directeur"
+          subtitle={getDate()}
+          icon={<Briefcase className="w-6 h-6 text-[#2E7D32]" />}
+          className="mb-8"
+        />
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-gray-200 rounded-xl">
             <Calendar className="w-3.5 h-3.5 text-gray-400" />

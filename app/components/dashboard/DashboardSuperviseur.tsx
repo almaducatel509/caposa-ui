@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { useDashboardRefresh } from '@/app/lib/dashboard-refresh';
 import DashboardRefreshControl from '@/app/components/dashboard/DashboardRefreshControl';
+import PageHeader from '../header';
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
 type CaisseState = 'ouverte' | 'fermée' | 'en retard';
@@ -241,14 +242,12 @@ export default function DashboardSuperviseur() {
 
       {/* ── Header ── */}
       <div className="mb-8 flex items-start justify-between flex-wrap gap-4">
-        <div>
-          <div className="flex items-center gap-2 text-[#2E7D32] mb-1">
-            <Eye className="w-4 h-4" />
-            <span className="text-sm font-medium">Tableau de contrôle</span>
-          </div>
-          <h1 className="text-2xl font-bold text-gray-900">Dashboard Superviseur</h1>
-          <p className="text-sm text-gray-500 mt-0.5 capitalize">{getDate()}</p>
-        </div>
+        <PageHeader
+          title="Dashboard Superviseur"
+          subtitle={getDate()}
+          icon={<Eye className="w-6 h-6 text-[#2E7D32]" />}
+          className="mb-8"
+        />
         <div className="flex items-center gap-3">
           {alertesActives.length > 0 && (
             <div className="flex items-center gap-1.5 px-3 py-1.5 bg-red-50 border border-red-200 rounded-xl">

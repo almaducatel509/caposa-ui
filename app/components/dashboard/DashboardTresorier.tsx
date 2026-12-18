@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { useDashboardRefresh } from '@/app/lib/dashboard-refresh';
 import DashboardRefreshControl from '@/app/components/dashboard/DashboardRefreshControl';
+import PageHeader from '../header';
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
 type Period = 'jour' | 'semaine' | 'mois';
@@ -190,14 +191,12 @@ export default function DashboardTresorier() {
 
       {/* ── Header ── */}
       <div className="mb-8 flex items-start justify-between flex-wrap gap-4">
-        <div>
-          <div className="flex items-center gap-2 text-[#D4AF37] mb-1">
-            <Vault className="w-4 h-4" />
-            <span className="text-sm font-medium">Gestion de liquidité</span>
-          </div>
-          <h1 className="text-2xl font-bold text-gray-900">Dashboard Trésorier</h1>
-          <p className="text-sm text-gray-500 mt-0.5 capitalize">{getDate()}</p>
-        </div>
+        <PageHeader
+          title="Dashboard Trésorier"
+          subtitle={getDate()}
+          icon={<Vault className="w-6 h-6 text-[#D4AF37]" />}
+          className="mb-8"
+        />
         <div className="flex items-center gap-3">
           {coffreCritique && (
             <div className="flex items-center gap-1.5 px-3 py-1.5 bg-red-50 border border-red-200 rounded-xl">

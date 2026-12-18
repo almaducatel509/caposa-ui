@@ -118,8 +118,8 @@ export default function SettingsPage() {
               activeTab === 'refresh'
                 ? 'Paramètres — Rafraîchissement Dashboard'
                 : activeTab === 'backup'
-                ? 'Paramètres — Sauvegardes & Restauration'
-                : 'Paramètres — Cron Sessions de Caisse'
+                ? 'Paramètres Sauvegardes & Restauration'
+                : 'Paramètres Cron Sessions de Caisse'
             }
             subtitle={
               activeTab === 'refresh'
